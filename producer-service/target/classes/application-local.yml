@@ -1,0 +1,32 @@
+# -----------------------------------------------------------------------------
+# LOCAL profile — for running producer-service standalone from an IDE (IntelliJ)
+# directly on the host machine, OUTSIDE docker-compose.
+#
+# Uses 127.0.0.1 addresses for Hazelcast TCP-IP discovery instead of docker-compose
+# service DNS names. Each node needs a DISTINCT Hazelcast port when running multiple
+# services as separate local JVM processes sharing 127.0.0.1 — producer uses 5701
+# here, receiver uses 5702 in its own application-local.yml.
+# -----------------------------------------------------------------------------
+server:
+  port: 8080
+
+logging:
+  level:
+    root: INFO
+    com.example.producer: DEBUG
+    com.hazelcast: WARN
+    io.vertx: INFO
+
+app:
+  vertx:
+    worker-instances: 2
+    worker: true
+    event-bus-address: event.ingest
+    kubernetes: false
+    cluster-members:
+      - 127.0.0.1:5701
+      - 127.0.0.1:5702
+    hazelcast-port: 5701
+
+postgres:
+  note: "Producer does not connect to Postgres directly; receiver-service does."

@@ -1,0 +1,67 @@
+version: "3.9"
+
+networks:
+  vertx-cluster-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: eventsdb
+      POSTGRES_USER: events_user
+      POSTGRES_PASSWORD: events_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U events_user -d eventsdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - vertx-cluster-net
+#
+#  receiver-service:
+#    build:
+#      context: .
+#      dockerfile: receiver-service/Dockerfile
+#    container_name: receiver-service
+#    restart: unless-stopped
+#    environment:
+#      SPRING_PROFILES_ACTIVE: dev
+#      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/eventsdb
+#      SPRING_DATASOURCE_USERNAME: events_user
+#      SPRING_DATASOURCE_PASSWORD: events_pass
+#    ports:
+#      - "8081:8081"
+#      - "5701:5701"    # Hazelcast cluster member port
+#    depends_on:
+#      postgres:
+#        condition: service_healthy
+#    networks:
+#      - vertx-cluster-net
+#
+#  producer-service:
+#    build:
+#      context: .
+#      dockerfile: producer-service/Dockerfile
+#    container_name: producer-service
+#    restart: unless-stopped
+#    environment:
+#      SPRING_PROFILES_ACTIVE: dev
+#    ports:
+#      - "8080:8080"
+#      - "5702:5701"    # Hazelcast cluster member port (mapped to a different host port
+#                        # to avoid colliding with receiver-service's 5701 on the host)
+#    depends_on:
+#      - receiver-service
+#    networks:
+#      - vertx-cluster-net

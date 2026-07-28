@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: producer-service
+  profiles:
+    active: local
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+app:
+  vertx:
+    worker-instances: 2
+    worker: true
+    event-bus-address: event.ingest

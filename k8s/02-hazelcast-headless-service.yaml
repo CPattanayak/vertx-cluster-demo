@@ -1,0 +1,17 @@
+# Headless service (clusterIP: None) so the Hazelcast Kubernetes discovery plugin can
+# enumerate all producer + receiver pod IPs under this single DNS name for cluster join.
+apiVersion: v1
+kind: Service
+metadata:
+  name: hazelcast-cluster-service
+  namespace: vertx-cluster
+  labels:
+    app: hazelcast-cluster
+spec:
+  clusterIP: None
+  selector:
+    hazelcast-cluster-member: "true"
+  ports:
+    - name: hazelcast
+      port: 5701
+      targetPort: 5701

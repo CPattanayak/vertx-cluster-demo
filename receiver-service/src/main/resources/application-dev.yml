@@ -1,0 +1,45 @@
+# -----------------------------------------------------------------------------
+# DEV / LOCAL profile — receiver-service running via docker-compose on a laptop.
+# Postgres runs as a docker-compose service named "postgres". Hazelcast forms a
+# cluster using static TCP-IP member discovery via docker-compose service DNS names.
+# -----------------------------------------------------------------------------
+server:
+  port: 8081
+
+spring:
+  # Used ONLY by Flyway to run schema migrations at startup (blocking JDBC, one-shot).
+  datasource:
+    url: jdbc:postgresql://postgres:5432/eventsdb
+    username: events_user
+    password: events_pass
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    show-sql: true
+
+logging:
+  level:
+    root: INFO
+    com.example.receiver: DEBUG
+    com.hazelcast: WARN
+    io.vertx: INFO
+
+app:
+  vertx:
+    worker-instances: 2
+    worker: false
+    event-bus-address: event.ingest
+    kubernetes: false
+    cluster-members:
+      - producer-service:5701
+      - receiver-service:5701
+    hazelcast-port: 5701
+  # Runtime queries use this non-blocking Vert.x reactive Postgres pool.
+  postgres:
+    host: postgres
+    port: 5432
+    database: eventsdb
+    username: events_user
+    password: events_pass
+    max-pool-size: 10

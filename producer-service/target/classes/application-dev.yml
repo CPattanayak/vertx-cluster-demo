@@ -1,0 +1,30 @@
+# -----------------------------------------------------------------------------
+# DEV / LOCAL profile — used when running the producer via `docker compose up`.
+# Hazelcast forms a cluster using static TCP-IP member discovery, addressing the
+# other node by its docker-compose service DNS name.
+# -----------------------------------------------------------------------------
+server:
+  port: 8080
+
+logging:
+  level:
+    root: INFO
+    com.example.producer: DEBUG
+    com.hazelcast: WARN
+    io.vertx: INFO
+
+app:
+  vertx:
+    worker-instances: 2      # small worker pool for local dev
+    worker: true
+    event-bus-address: event.ingest
+    kubernetes: false
+    cluster-members:
+      - producer-service:5701
+      - receiver-service:5701
+    hazelcast-port: 5701
+
+postgres:
+  # informational only from producer's perspective (producer does not talk to DB directly);
+  # receiver-service owns the actual persistence connection.
+  note: "Producer does not connect to Postgres directly; receiver-service does."

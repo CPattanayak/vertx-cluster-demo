@@ -1,0 +1,36 @@
+# -----------------------------------------------------------------------------
+# PROD profile — used when running in Kubernetes.
+# Values here are typically overridden by ConfigMap/Secret env vars; the
+# ${VAR:default} placeholders let the same image run consistently in K8s.
+# Hazelcast discovers peers via the hazelcast-kubernetes plugin, pointed at the
+# headless Service defined in k8s/02-hazelcast-headless-service.yaml.
+# -----------------------------------------------------------------------------
+server:
+  port: 8080
+
+logging:
+  level:
+    root: WARN
+    com.example.producer: INFO
+    com.hazelcast: WARN
+    io.vertx: WARN
+
+app:
+  vertx:
+    worker-instances: ${VERTX_WORKER_INSTANCES:8}   # scale workers per-pod via env var
+    worker: true
+    event-bus-address: ${EVENT_BUS_ADDRESS:event.ingest}
+    kubernetes: true
+    kubernetes-namespace: ${HAZELCAST_NAMESPACE:vertx-cluster}
+    kubernetes-service-name: ${HAZELCAST_SERVICE_NAME:hazelcast-cluster-service}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always

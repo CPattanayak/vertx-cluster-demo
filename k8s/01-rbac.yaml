@@ -1,0 +1,31 @@
+# The hazelcast-kubernetes discovery plugin needs to list/get pods and endpoints via the
+# Kubernetes API to discover peer cluster nodes.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hazelcast-cluster-sa
+  namespace: vertx-cluster
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hazelcast-cluster-role
+  namespace: vertx-cluster
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "endpoints", "services"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hazelcast-cluster-rolebinding
+  namespace: vertx-cluster
+subjects:
+  - kind: ServiceAccount
+    name: hazelcast-cluster-sa
+    namespace: vertx-cluster
+roleRef:
+  kind: Role
+  name: hazelcast-cluster-role
+  apiGroup: rbac.authorization.k8s.io
