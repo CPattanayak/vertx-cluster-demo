@@ -24,3 +24,5 @@ app:
     worker-instances: 2
     worker: true
     event-bus-address: event.ingest
+    order-event-bus-address: order.events
+    payment-event-bus-address: payment.events

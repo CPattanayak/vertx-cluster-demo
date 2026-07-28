@@ -42,7 +42,11 @@ spec:
             - name: DB_NAME
               value: "eventsdb"
             - name: VERTX_WORKER_INSTANCES
-              value: "4"          # configurable worker pool size per pod
+              value: "4"          # generic receiver worker pool size per pod
+            - name: ORDER_WORKER_INSTANCES
+              value: "8"          # order receiver scaled independently (higher volume)
+            - name: PAYMENT_WORKER_INSTANCES
+              value: "8"          # payment receiver scaled independently
             - name: DB_USERNAME
               valueFrom:
                 secretKeyRef:

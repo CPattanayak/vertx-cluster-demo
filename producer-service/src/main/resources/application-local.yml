@@ -22,6 +22,8 @@ app:
     worker-instances: 2
     worker: true
     event-bus-address: event.ingest
+    order-event-bus-address: order.events
+    payment-event-bus-address: payment.events
     kubernetes: false
     cluster-members:
       - 127.0.0.1:5701

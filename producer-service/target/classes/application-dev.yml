@@ -18,6 +18,8 @@ app:
     worker-instances: 2      # small worker pool for local dev
     worker: true
     event-bus-address: event.ingest
+    order-event-bus-address: order.events
+    payment-event-bus-address: payment.events
     kubernetes: false
     cluster-members:
       - producer-service:5701

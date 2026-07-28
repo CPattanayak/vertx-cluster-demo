@@ -27,14 +27,21 @@ logging:
 
 app:
   vertx:
-    worker-instances: 2
     worker: false
-    event-bus-address: event.ingest
     kubernetes: false
     cluster-members:
       - producer-service:5701
       - receiver-service:5701
     hazelcast-port: 5701
+    generic:
+      event-bus-address: event.ingest
+      worker-instances: 2
+    order:
+      event-bus-address: order.events
+      worker-instances: 4     # e.g. scaled up independently since orders are higher volume
+    payment:
+      event-bus-address: payment.events
+      worker-instances: 4
   # Runtime queries use this non-blocking Vert.x reactive Postgres pool.
   postgres:
     host: postgres

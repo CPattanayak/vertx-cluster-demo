@@ -9,6 +9,24 @@
       "name": "app.vertx",
       "type": "com.example.receiver.config.VertxProperties",
       "sourceType": "com.example.receiver.config.VertxProperties"
+    },
+    {
+      "name": "app.vertx.generic",
+      "type": "com.example.receiver.config.VertxProperties$ReceiverConfig",
+      "sourceType": "com.example.receiver.config.VertxProperties",
+      "sourceMethod": "getGeneric()"
+    },
+    {
+      "name": "app.vertx.order",
+      "type": "com.example.receiver.config.VertxProperties$ReceiverConfig",
+      "sourceType": "com.example.receiver.config.VertxProperties",
+      "sourceMethod": "getOrder()"
+    },
+    {
+      "name": "app.vertx.payment",
+      "type": "com.example.receiver.config.VertxProperties$ReceiverConfig",
+      "sourceType": "com.example.receiver.config.VertxProperties",
+      "sourceMethod": "getPayment()"
     }
   ],
   "properties": [
@@ -49,10 +67,14 @@
       "sourceType": "com.example.receiver.config.VertxProperties"
     },
     {
-      "name": "app.vertx.event-bus-address",
+      "name": "app.vertx.generic.event-bus-address",
       "type": "java.lang.String",
-      "description": "Event bus address this receiver listens on for inbound events from producers.",
-      "sourceType": "com.example.receiver.config.VertxProperties"
+      "sourceType": "com.example.receiver.config.VertxProperties$ReceiverConfig"
+    },
+    {
+      "name": "app.vertx.generic.worker-instances",
+      "type": "java.lang.Integer",
+      "sourceType": "com.example.receiver.config.VertxProperties$ReceiverConfig"
     },
     {
       "name": "app.vertx.hazelcast-port",
@@ -79,15 +101,29 @@
       "sourceType": "com.example.receiver.config.VertxProperties"
     },
     {
-      "name": "app.vertx.worker",
-      "type": "java.lang.Boolean",
-      "description": "Whether verticles run as Vert.x worker verticles. False here since persistence is non-blocking.",
-      "sourceType": "com.example.receiver.config.VertxProperties"
+      "name": "app.vertx.order.event-bus-address",
+      "type": "java.lang.String",
+      "sourceType": "com.example.receiver.config.VertxProperties$ReceiverConfig"
     },
     {
-      "name": "app.vertx.worker-instances",
+      "name": "app.vertx.order.worker-instances",
       "type": "java.lang.Integer",
-      "description": "Number of ReceiverVerticle instances to deploy (configurable worker pool).",
+      "sourceType": "com.example.receiver.config.VertxProperties$ReceiverConfig"
+    },
+    {
+      "name": "app.vertx.payment.event-bus-address",
+      "type": "java.lang.String",
+      "sourceType": "com.example.receiver.config.VertxProperties$ReceiverConfig"
+    },
+    {
+      "name": "app.vertx.payment.worker-instances",
+      "type": "java.lang.Integer",
+      "sourceType": "com.example.receiver.config.VertxProperties$ReceiverConfig"
+    },
+    {
+      "name": "app.vertx.worker",
+      "type": "java.lang.Boolean",
+      "description": "Whether verticles run on Vert.x's worker thread pool. False since persistence is non-blocking.",
       "sourceType": "com.example.receiver.config.VertxProperties"
     }
   ],

@@ -20,6 +20,8 @@ app:
     worker-instances: ${VERTX_WORKER_INSTANCES:8}   # scale workers per-pod via env var
     worker: true
     event-bus-address: ${EVENT_BUS_ADDRESS:event.ingest}
+    order-event-bus-address: ${ORDER_EVENT_BUS_ADDRESS:order.events}
+    payment-event-bus-address: ${PAYMENT_EVENT_BUS_ADDRESS:payment.events}
     kubernetes: true
     kubernetes-namespace: ${HAZELCAST_NAMESPACE:vertx-cluster}
     kubernetes-service-name: ${HAZELCAST_SERVICE_NAME:hazelcast-cluster-service}

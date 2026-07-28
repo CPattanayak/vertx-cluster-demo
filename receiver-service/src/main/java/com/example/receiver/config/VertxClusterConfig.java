@@ -1,11 +1,15 @@
 package com.example.receiver.config;
 
+import com.example.receiver.verticle.OrderReceiverVerticle;
+import com.example.receiver.verticle.PaymentReceiverVerticle;
 import com.example.receiver.verticle.ReceiverVerticle;
 import com.hazelcast.config.Config;
 import com.hazelcast.config.JoinConfig;
 import com.hazelcast.config.NetworkConfig;
 import com.hazelcast.config.TcpIpConfig;
 import io.vertx.core.DeploymentOptions;
+import io.vertx.core.Future;
+import io.vertx.core.Verticle;
 import io.vertx.core.Vertx;
 import io.vertx.core.VertxOptions;
 import io.vertx.spi.cluster.hazelcast.HazelcastClusterManager;
@@ -18,11 +22,22 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 /**
  * Bootstraps a clustered Vert.x instance using Hazelcast as the cluster manager, joining
- * the same logical cluster as producer-service, and deploys the configurable
- * ReceiverVerticle worker pool.
+ * the same logical cluster as producer-service, and deploys THREE independent receiver
+ * verticle groups side by side:
+ *
+ *   - ReceiverVerticle (generic catch-all)  -> app.vertx.generic.*  -> `events` table
+ *   - OrderReceiverVerticle                 -> app.vertx.order.*   -> `orders` table
+ *   - PaymentReceiverVerticle               -> app.vertx.payment.* -> `payments` table
+ *
+ * Each listens on its own event-bus address and has its own configurable worker-pool
+ * size, so order-processing and payment-processing can be scaled independently of each
+ * other and of the generic receiver, without needing separate microservices. To add a
+ * new receiver domain, add a nested ReceiverConfig to VertxProperties, write a verticle +
+ * persistence service + repository following the same pattern, and deploy it here.
  *
  * Hazelcast config is built programmatically. Dev/local uses static TCP-IP member
  * discovery; prod/Kubernetes uses the hazelcast-kubernetes discovery plugin, selected
@@ -56,18 +71,30 @@ public class VertxClusterConfig {
         log.info("Clustered Vert.x instance started (Hazelcast cluster manager) on receiver-service, kubernetes={}",
                 properties.isKubernetes());
 
-        DeploymentOptions deploymentOptions = new DeploymentOptions()
-                .setInstances(properties.getWorkerInstances())
-                .setWorker(properties.isWorker());
+        deployReceiver("ReceiverVerticle (generic)", properties.getGeneric(), properties.isWorker(),
+                () -> new ReceiverVerticle(properties.getGeneric().getEventBusAddress()));
 
-        this.vertx.deployVerticle(
-                        () -> new ReceiverVerticle(properties.getEventBusAddress()),
-                        deploymentOptions)
-                .onSuccess(id -> log.info("Deployed {} ReceiverVerticle instance(s) listening on '{}', deployment id={}",
-                        properties.getWorkerInstances(), properties.getEventBusAddress(), id))
-                .onFailure(err -> log.error("Failed to deploy ReceiverVerticle", err));
+        deployReceiver("OrderReceiverVerticle", properties.getOrder(), properties.isWorker(),
+                () -> new OrderReceiverVerticle(properties.getOrder().getEventBusAddress()));
+
+        deployReceiver("PaymentReceiverVerticle", properties.getPayment(), properties.isWorker(),
+                () -> new PaymentReceiverVerticle(properties.getPayment().getEventBusAddress()));
 
         return this.vertx;
+    }
+
+    private void deployReceiver(String label, VertxProperties.ReceiverConfig config, boolean worker,
+                                 Supplier<Verticle> factory) {
+        DeploymentOptions deploymentOptions = new DeploymentOptions()
+                .setInstances(config.getWorkerInstances())
+                .setWorker(worker);
+
+        Future<String> deployFuture = this.vertx.deployVerticle(factory, deploymentOptions);
+
+        deployFuture
+                .onSuccess(id -> log.info("Deployed {} x {} listening on '{}', deployment id={}",
+                        config.getWorkerInstances(), label, config.getEventBusAddress(), id))
+                .onFailure(err -> log.error("Failed to deploy {}", label, err));
     }
 
     private Config buildHazelcastConfig(VertxProperties properties) {

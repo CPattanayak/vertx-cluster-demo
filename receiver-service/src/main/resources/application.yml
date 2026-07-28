@@ -27,8 +27,17 @@ springdoc:
 
 app:
   vertx:
-    worker-instances: 2
     worker: false        # non-blocking reactive Postgres client -> safe to run on the event loop
-    event-bus-address: event.ingest
+    # Three independent receiver groups, each on its own event-bus address with its own
+    # configurable worker-pool size (see VertxProperties.ReceiverConfig).
+    generic:
+      event-bus-address: event.ingest
+      worker-instances: 2
+    order:
+      event-bus-address: order.events
+      worker-instances: 2
+    payment:
+      event-bus-address: payment.events
+      worker-instances: 2
   postgres:
     max-pool-size: 10

@@ -28,7 +28,7 @@ services:
       retries: 10
     networks:
       - vertx-cluster-net
-#
+
 #  receiver-service:
 #    build:
 #      context: .

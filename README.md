@@ -31,18 +31,80 @@ cleanly on Java 17+ out of the box, which is why this project now uses
 ## Architecture
 
 ```
-        REST                 Vert.x Event Bus (clustered via Hazelcast)        JDBC
-Client ------> [producer-service] <=====================================> [receiver-service] ------> PostgreSQL
-                 worker pool (N)         event.ingest address                worker pool (N)
-                 configurable                                                configurable
+                                                     Vert.x Event Bus (clustered via Hazelcast)
+                                          ┌── event.ingest   ──> ReceiverVerticle  ──> events table
+REST ──> [producer-service] ─local dispatch─┼── order.events   ──> OrderReceiverVerticle ──> orders table    ──> PostgreSQL
+          worker pool (N)                  └── payment.events ──> PaymentReceiverVerticle ──> payments table
+          configurable                          each independently worker-pool-configurable
 ```
 
 - Both services join **one logical Hazelcast cluster** (`clusterName = "vertx-cluster"`).
-  Producer publishes to a local dispatch address, which is forwarded to the shared
-  `event.ingest` event-bus address; whichever receiver-service node is picked handles
-  persistence.
-- Worker pool size (`app.vertx.worker-instances`) is configurable per service, per
-  environment, via YAML / env vars — no code changes needed to scale workers.
+- The producer doesn't have separate verticles per domain — a single configurable
+  `ProducerVerticle` worker pool forwards every message to whichever cluster-wide
+  address is set as `targetAddress` in the message body. The REST controllers
+  (`ProducerController`, `OrderController`, `PaymentController`) just set a different
+  `targetAddress` per domain.
+- The receiver runs **three independent receiver verticle groups side by side** in one
+  process — a generic catch-all, an order receiver, and a payment receiver — see
+  "Multiple independent receivers" below.
+- Worker pool sizes are configurable per service, per domain, per environment, via
+  YAML / env vars — no code changes needed to scale workers.
+
+## Multiple independent receivers (order / payment / ...)
+
+`receiver-service` isn't limited to a single generic consumer. It runs **three
+independent receiver verticle groups** side by side, each listening on its own
+event-bus address, each with its own configurable worker-pool size, each persisting
+into its own table:
+
+| Receiver                | Event-bus address | Table      | Config prefix         |
+|--------------------------|-------------------|------------|------------------------|
+| `ReceiverVerticle` (generic) | `event.ingest`     | `events`   | `app.vertx.generic.*`  |
+| `OrderReceiverVerticle`      | `order.events`     | `orders`   | `app.vertx.order.*`    |
+| `PaymentReceiverVerticle`    | `payment.events`   | `payments` | `app.vertx.payment.*`  |
+
+On the producer side, three matching REST endpoints publish to each domain's address:
+
+```bash
+# generic
+curl -X POST http://localhost:8080/api/v1/producer/events \
+  -H "Content-Type: application/json" \
+  -d '{"payload":"hello","source":"curl-test"}'
+
+# order
+curl -X POST http://localhost:8080/api/v1/producer/orders \
+  -H "Content-Type: application/json" \
+  -d '{"orderId":"ORD-10293","customerId":"CUST-4471","payload":"{\"items\":[{\"sku\":\"ABC123\",\"qty\":2}]}","source":"checkout-service"}'
+
+# payment
+curl -X POST http://localhost:8080/api/v1/producer/payments \
+  -H "Content-Type: application/json" \
+  -d '{"orderId":"ORD-10293","amount":49.99,"currency":"USD","source":"payment-gateway"}'
+
+# read them back
+curl http://localhost:8081/api/v1/receiver/orders
+curl http://localhost:8081/api/v1/receiver/payments
+```
+
+### Adding a new receiver domain (e.g. "inventory")
+
+The pattern is the same for every domain, so adding a new one is mechanical:
+
+1. **Receiver side**: add `InventoryRecord` (model), `InventoryRepository`
+   (SQL Client Templates, mirrors `OrderRepository`), `InventoryPersistenceService`
+   (mirrors `OrderPersistenceService`), `InventoryReceiverVerticle` (mirrors
+   `OrderReceiverVerticle`), a Flyway migration for the `inventory` table, and an
+   `InventoryQueryController` for read access.
+2. Add an `inventory` nested `ReceiverConfig` block to `VertxProperties` and deploy it
+   alongside the other three in `VertxClusterConfig`.
+3. **Producer side**: add `InventoryPublishRequest`, an `InventoryController` with a
+   `POST /api/v1/producer/inventory` endpoint, and an `inventoryEventBusAddress`
+   property + `publishInventory(...)` method on `EventPublisherService`.
+4. Add the new address/worker-instance properties to all four YAML profiles
+   (`application.yml`, `-dev`, `-local`, `-prod`) on both services.
+
+No changes are needed to `ProducerVerticle` itself — it already forwards to whatever
+`targetAddress` a request sets, so it works unmodified for any number of domains.
 
 ## Project layout
 
@@ -51,14 +113,21 @@ vertx-cluster-demo/
 ├── pom.xml                       # parent POM
 ├── common/                       # shared EventMessage DTO
 ├── producer-service/
-│   ├── src/main/java/...         # Spring Boot app, Vert.x cluster bootstrap, REST controllers
+│   ├── src/main/java/.../controller/  # ProducerController, OrderController, PaymentController
+│   ├── src/main/java/.../verticle/    # ProducerVerticle (generic dispatcher, routes by targetAddress)
 │   ├── src/main/resources/
 │   │   ├── application.yml           # shared defaults
 │   │   ├── application-dev.yml       # LOCAL DEV profile (docker-compose, static TCP-IP discovery)
 │   │   ├── application-local.yml     # STANDALONE/IDE profile (127.0.0.1, distinct ports, no Docker)
 │   │   └── application-prod.yml      # KUBERNETES / PROD profile (Hazelcast Kubernetes discovery)
 │   └── Dockerfile
-├── receiver-service/              # mirrors producer-service, + reactive Postgres client/Flyway
+├── receiver-service/
+│   ├── src/main/java/.../verticle/    # ReceiverVerticle, OrderReceiverVerticle, PaymentReceiverVerticle
+│   ├── src/main/java/.../repository/  # EventRepository, OrderRepository, PaymentRepository
+│   ├── src/main/java/.../service/     # EventPersistenceService, OrderPersistenceService, PaymentPersistenceService
+│   ├── src/main/java/.../controller/  # EventQueryController, OrderQueryController, PaymentQueryController
+│   ├── src/main/resources/db/migration/  # V1 events, V2 orders, V3 payments
+│   └── (same 4 application*.yml profiles as producer, + reactive Postgres client/Flyway)
 ├── docker-compose.yml             # local dev stack: postgres + receiver + producer
 └── k8s/                           # Kubernetes manifests for prod
 ```
@@ -106,6 +175,10 @@ curl -X POST http://localhost:8080/api/v1/feature/compactable/hazelcast-map-comp
 curl http://localhost:8081/api/v1/feature/compactable
 curl -X POST http://localhost:8081/api/v1/feature/compactable/postgres-events-vacuum/compact
 ```
+
+For order/payment endpoints (`/api/v1/producer/orders`, `/api/v1/producer/payments`,
+`/api/v1/receiver/orders`, `/api/v1/receiver/payments`), see "Multiple independent
+receivers" above.
 
 ## Running standalone from an IDE (local profile, no Docker)
 
@@ -174,24 +247,52 @@ Key production details:
 
 ## Configurable workers
 
-Both services expose the same properties under `app.vertx.*`:
+Both services share these top-level properties under `app.vertx.*`:
 
 | Property                 | Meaning                                              |
 |---------------------------|-------------------------------------------------------|
-| `worker-instances`        | Number of verticle instances deployed (worker pool size) |
 | `worker`                  | Whether verticles run on Vert.x's worker thread pool. Producer keeps `true` (may do blocking-ish dispatch logic); receiver uses `false` since the reactive Postgres client is fully non-blocking and can safely run on the event loop |
-| `event-bus-address`       | Shared cluster-wide event bus address (`event.ingest`) |
 | `kubernetes`              | `false` (dev/local) uses static TCP-IP member discovery; `true` (prod) uses the `hazelcast-kubernetes` discovery plugin |
 | `cluster-members`         | Static `host:port` member list for TCP-IP discovery — docker-compose service names in `dev`, `127.0.0.1:port` in `local` |
-| `hazelcast-port` | Port this node's Hazelcast member binds to — only needs distinct values from other nodes when running multiple services as separate local JVMs sharing `127.0.0.1` (see `local` profile) |
+| `hazelcast-port`          | Port this node's Hazelcast member binds to — only needs distinct values from other nodes when running multiple services as separate local JVMs sharing `127.0.0.1` (see `local` profile) |
 | `kubernetes-namespace` / `kubernetes-service-name` | Kubernetes namespace + headless Service name used for pod discovery in prod |
 
-Hazelcast discovery is assembled **programmatically** in `VertxClusterConfig` from these
-typed properties — no XML config file is loaded at runtime.
+**producer-service** additionally has one target address per domain (no per-domain
+worker pool needed — the single `ProducerVerticle` pool, sized by
+`app.vertx.worker-instances`, routes to whichever address a request specifies):
 
-Override any of these via environment variables in Kubernetes
-(`VERTX_WORKER_INSTANCES`, `EVENT_BUS_ADDRESS`, `HAZELCAST_NAMESPACE`,
-`HAZELCAST_SERVICE_NAME`) without rebuilding the image.
+| Property                    | Meaning                                    |
+|-------------------------------|---------------------------------------------|
+| `worker-instances`            | Size of the single `ProducerVerticle` worker pool |
+| `event-bus-address`           | Target address for generic `/events` publishes |
+| `order-event-bus-address`     | Target address for `/orders` publishes |
+| `payment-event-bus-address`   | Target address for `/payments` publishes |
+
+**receiver-service** has three independent nested receiver groups, each with its own
+address and worker-pool size (see "Multiple independent receivers" above):
+
+```yaml
+app:
+  vertx:
+    generic:
+      event-bus-address: event.ingest
+      worker-instances: 4
+    order:
+      event-bus-address: order.events
+      worker-instances: 8
+    payment:
+      event-bus-address: payment.events
+      worker-instances: 8
+```
+
+Hazelcast discovery is assembled **programmatically** in `VertxClusterConfig` from
+these typed properties — no XML config file is loaded at runtime.
+
+Override any of these via environment variables in Kubernetes — producer:
+`VERTX_WORKER_INSTANCES`, `EVENT_BUS_ADDRESS`, `ORDER_EVENT_BUS_ADDRESS`,
+`PAYMENT_EVENT_BUS_ADDRESS`, `HAZELCAST_NAMESPACE`, `HAZELCAST_SERVICE_NAME`; receiver:
+`VERTX_WORKER_INSTANCES`, `ORDER_WORKER_INSTANCES`, `PAYMENT_WORKER_INSTANCES`,
+`ORDER_EVENT_BUS_ADDRESS`, `PAYMENT_EVENT_BUS_ADDRESS` — without rebuilding the image.
 
 ## Notes / things to adapt before real production use
 

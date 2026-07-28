@@ -16,7 +16,7 @@
     {
       "name": "app.vertx.event-bus-address",
       "type": "java.lang.String",
-      "description": "Event bus address used to publish messages to the receiver cluster.",
+      "description": "Event bus address used to publish messages to the receiver cluster (generic\/default).",
       "sourceType": "com.example.producer.config.VertxProperties"
     },
     {
@@ -41,6 +41,18 @@
       "name": "app.vertx.kubernetes-service-name",
       "type": "java.lang.String",
       "description": "Kubernetes headless Service name fronting the Hazelcast cluster members.",
+      "sourceType": "com.example.producer.config.VertxProperties"
+    },
+    {
+      "name": "app.vertx.order-event-bus-address",
+      "type": "java.lang.String",
+      "description": "Event bus address used to publish order events (consumed by OrderReceiverVerticle).",
+      "sourceType": "com.example.producer.config.VertxProperties"
+    },
+    {
+      "name": "app.vertx.payment-event-bus-address",
+      "type": "java.lang.String",
+      "description": "Event bus address used to publish payment events (consumed by PaymentReceiverVerticle).",
       "sourceType": "com.example.producer.config.VertxProperties"
     },
     {

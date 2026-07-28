@@ -4,17 +4,20 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.util.List;
 
+/**
+ * Configuration for the clustered Vert.x instance and its receiver verticles.
+ *
+ * This service can run MULTIPLE independent receivers side by side — e.g. a generic
+ * catch-all receiver, an "order" receiver, and a "payment" receiver — each listening
+ * on its own event-bus address, each with its own configurable worker pool, and each
+ * persisting into its own table. See {@link ReceiverConfig} and the three nested
+ * receiver groups below (generic/order/payment).
+ */
 @ConfigurationProperties(prefix = "app.vertx")
 public class VertxProperties {
 
-    /** Number of ReceiverVerticle instances to deploy (configurable worker pool). */
-    private int workerInstances = 2;
-
-    /** Whether verticles run as Vert.x worker verticles. False here since persistence is non-blocking. */
+    /** Whether verticles run on Vert.x's worker thread pool. False since persistence is non-blocking. */
     private boolean worker = false;
-
-    /** Event bus address this receiver listens on for inbound events from producers. */
-    private String eventBusAddress = "event.ingest";
 
     /**
      * Whether Hazelcast cluster discovery should use Kubernetes-based member discovery
@@ -39,13 +42,14 @@ public class VertxProperties {
     /** Kubernetes headless Service name fronting the Hazelcast cluster members. */
     private String kubernetesServiceName = "hazelcast-cluster-service";
 
-    public int getWorkerInstances() {
-        return workerInstances;
-    }
+    /** Generic catch-all receiver (writes to the `events` table). */
+    private ReceiverConfig generic = new ReceiverConfig("event.ingest", 2);
 
-    public void setWorkerInstances(int workerInstances) {
-        this.workerInstances = workerInstances;
-    }
+    /** Order-domain receiver (writes to the `orders` table). */
+    private ReceiverConfig order = new ReceiverConfig("order.events", 2);
+
+    /** Payment-domain receiver (writes to the `payments` table). */
+    private ReceiverConfig payment = new ReceiverConfig("payment.events", 2);
 
     public boolean isWorker() {
         return worker;
@@ -53,14 +57,6 @@ public class VertxProperties {
 
     public void setWorker(boolean worker) {
         this.worker = worker;
-    }
-
-    public String getEventBusAddress() {
-        return eventBusAddress;
-    }
-
-    public void setEventBusAddress(String eventBusAddress) {
-        this.eventBusAddress = eventBusAddress;
     }
 
     public boolean isKubernetes() {
@@ -101,5 +97,59 @@ public class VertxProperties {
 
     public void setKubernetesServiceName(String kubernetesServiceName) {
         this.kubernetesServiceName = kubernetesServiceName;
+    }
+
+    public ReceiverConfig getGeneric() {
+        return generic;
+    }
+
+    public void setGeneric(ReceiverConfig generic) {
+        this.generic = generic;
+    }
+
+    public ReceiverConfig getOrder() {
+        return order;
+    }
+
+    public void setOrder(ReceiverConfig order) {
+        this.order = order;
+    }
+
+    public ReceiverConfig getPayment() {
+        return payment;
+    }
+
+    public void setPayment(ReceiverConfig payment) {
+        this.payment = payment;
+    }
+
+    /** Per-receiver settings: which event-bus address it listens on, and its worker pool size. */
+    public static class ReceiverConfig {
+        private String eventBusAddress;
+        private int workerInstances;
+
+        public ReceiverConfig() {
+        }
+
+        public ReceiverConfig(String eventBusAddress, int workerInstances) {
+            this.eventBusAddress = eventBusAddress;
+            this.workerInstances = workerInstances;
+        }
+
+        public String getEventBusAddress() {
+            return eventBusAddress;
+        }
+
+        public void setEventBusAddress(String eventBusAddress) {
+            this.eventBusAddress = eventBusAddress;
+        }
+
+        public int getWorkerInstances() {
+            return workerInstances;
+        }
+
+        public void setWorkerInstances(int workerInstances) {
+            this.workerInstances = workerInstances;
+        }
     }
 }

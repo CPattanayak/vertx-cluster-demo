@@ -26,12 +26,19 @@ logging:
 
 app:
   vertx:
-    worker-instances: ${VERTX_WORKER_INSTANCES:8}
     worker: false
-    event-bus-address: ${EVENT_BUS_ADDRESS:event.ingest}
     kubernetes: true
     kubernetes-namespace: ${HAZELCAST_NAMESPACE:vertx-cluster}
     kubernetes-service-name: ${HAZELCAST_SERVICE_NAME:hazelcast-cluster-service}
+    generic:
+      event-bus-address: ${EVENT_BUS_ADDRESS:event.ingest}
+      worker-instances: ${VERTX_WORKER_INSTANCES:4}
+    order:
+      event-bus-address: ${ORDER_EVENT_BUS_ADDRESS:order.events}
+      worker-instances: ${ORDER_WORKER_INSTANCES:8}
+    payment:
+      event-bus-address: ${PAYMENT_EVENT_BUS_ADDRESS:payment.events}
+      worker-instances: ${PAYMENT_WORKER_INSTANCES:8}
   # Runtime queries use this non-blocking Vert.x reactive Postgres pool.
   postgres:
     host: ${DB_HOST:postgres-service}
