@@ -18,13 +18,17 @@ app:
     worker-instances: 2      # small worker pool for local dev
     worker: true
     event-bus-address: event.ingest
+    order-event-bus-address: order.events
+    payment-event-bus-address: payment.events
     kubernetes: false
     cluster-members:
       - producer-service:5701
-      - receiver-service:5701
+      - event-receiver-service:5702
+      - order-receiver-service:5703
+      - payment-receiver-service:5704
     hazelcast-port: 5701
 
 postgres:
   # informational only from producer's perspective (producer does not talk to DB directly);
-  # receiver-service owns the actual persistence connection.
-  note: "Producer does not connect to Postgres directly; receiver-service does."
+  # the receiver microservices own the actual persistence connections.
+  note: "Producer does not connect to Postgres directly; the receiver microservices do."

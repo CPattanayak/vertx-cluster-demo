@@ -12,7 +12,9 @@
     <modules>
         <module>common</module>
         <module>producer-service</module>
-        <module>receiver-service</module>
+        <module>event-receiver-service</module>
+        <module>order-receiver-service</module>
+        <module>payment-receiver-service</module>
     </modules>
 
     <properties>

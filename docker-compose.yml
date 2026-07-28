@@ -28,21 +28,55 @@ services:
       retries: 10
     networks:
       - vertx-cluster-net
-#
-#  receiver-service:
+
+  # All three receiver microservices point at the SAME Postgres database (eventsdb)
+  # but each only ever touches its own table (events / orders / payments).
+
+#  event-receiver-service:
 #    build:
 #      context: .
-#      dockerfile: receiver-service/Dockerfile
-#    container_name: receiver-service
+#      dockerfile: event-receiver-service/Dockerfile
+#    container_name: event-receiver-service
 #    restart: unless-stopped
 #    environment:
 #      SPRING_PROFILES_ACTIVE: dev
-#      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/eventsdb
-#      SPRING_DATASOURCE_USERNAME: events_user
-#      SPRING_DATASOURCE_PASSWORD: events_pass
 #    ports:
 #      - "8081:8081"
-#      - "5701:5701"    # Hazelcast cluster member port
+#      - "5702:5702"
+#    depends_on:
+#      postgres:
+#        condition: service_healthy
+#    networks:
+#      - vertx-cluster-net
+#
+#  order-receiver-service:
+#    build:
+#      context: .
+#      dockerfile: order-receiver-service/Dockerfile
+#    container_name: order-receiver-service
+#    restart: unless-stopped
+#    environment:
+#      SPRING_PROFILES_ACTIVE: dev
+#    ports:
+#      - "8082:8082"
+#      - "5703:5703"
+#    depends_on:
+#      postgres:
+#        condition: service_healthy
+#    networks:
+#      - vertx-cluster-net
+#
+#  payment-receiver-service:
+#    build:
+#      context: .
+#      dockerfile: payment-receiver-service/Dockerfile
+#    container_name: payment-receiver-service
+#    restart: unless-stopped
+#    environment:
+#      SPRING_PROFILES_ACTIVE: dev
+#    ports:
+#      - "8083:8083"
+#      - "5704:5704"
 #    depends_on:
 #      postgres:
 #        condition: service_healthy
@@ -59,9 +93,10 @@ services:
 #      SPRING_PROFILES_ACTIVE: dev
 #    ports:
 #      - "8080:8080"
-#      - "5702:5701"    # Hazelcast cluster member port (mapped to a different host port
-#                        # to avoid colliding with receiver-service's 5701 on the host)
+#      - "5701:5701"
 #    depends_on:
-#      - receiver-service
+#      - event-receiver-service
+#      - order-receiver-service
+#      - payment-receiver-service
 #    networks:
 #      - vertx-cluster-net

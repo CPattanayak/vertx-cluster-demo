@@ -1,0 +1,34 @@
+server:
+  port: 8082
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/eventsdb
+    username: events_user
+    password: events_pass
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+logging:
+  level:
+    root: INFO
+    com.hazelcast: WARN
+    io.vertx: INFO
+app:
+  vertx:
+    worker-instances: 2
+    worker: false
+    event-bus-address: order.events
+    kubernetes: false
+    cluster-members:
+      - 127.0.0.1:5701
+      - 127.0.0.1:5702
+      - 127.0.0.1:5703
+      - 127.0.0.1:5704
+    hazelcast-port: 5703
+  postgres:
+    host: localhost
+    port: 5432
+    database: eventsdb
+    username: events_user
+    password: events_pass
+    max-pool-size: 10

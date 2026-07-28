@@ -13,8 +13,14 @@ public class VertxProperties {
     /** Whether verticles run as Vert.x "worker" verticles (blocking-friendly thread pool). */
     private boolean worker = true;
 
-    /** Event bus address used to publish messages to the receiver cluster. */
+    /** Event bus address used to publish messages to the receiver cluster (generic/default). */
     private String eventBusAddress = "event.ingest";
+
+    /** Event bus address used to publish order events (consumed by OrderReceiverVerticle). */
+    private String orderEventBusAddress = "order.events";
+
+    /** Event bus address used to publish payment events (consumed by PaymentReceiverVerticle). */
+    private String paymentEventBusAddress = "payment.events";
 
     /**
      * Whether Hazelcast cluster discovery should use Kubernetes-based member discovery
@@ -61,6 +67,22 @@ public class VertxProperties {
 
     public void setEventBusAddress(String eventBusAddress) {
         this.eventBusAddress = eventBusAddress;
+    }
+
+    public String getOrderEventBusAddress() {
+        return orderEventBusAddress;
+    }
+
+    public void setOrderEventBusAddress(String orderEventBusAddress) {
+        this.orderEventBusAddress = orderEventBusAddress;
+    }
+
+    public String getPaymentEventBusAddress() {
+        return paymentEventBusAddress;
+    }
+
+    public void setPaymentEventBusAddress(String paymentEventBusAddress) {
+        this.paymentEventBusAddress = paymentEventBusAddress;
     }
 
     public boolean isKubernetes() {

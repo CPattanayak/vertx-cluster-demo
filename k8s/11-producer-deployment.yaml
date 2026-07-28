@@ -39,6 +39,10 @@ spec:
               value: "hazelcast-cluster-service"
             - name: EVENT_BUS_ADDRESS
               value: "event.ingest"
+            - name: ORDER_EVENT_BUS_ADDRESS
+              value: "order.events"
+            - name: PAYMENT_EVENT_BUS_ADDRESS
+              value: "payment.events"
             - name: VERTX_WORKER_INSTANCES
               value: "4"          # configurable worker pool size per pod
           resources:

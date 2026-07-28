@@ -22,11 +22,15 @@ app:
     worker-instances: 2
     worker: true
     event-bus-address: event.ingest
+    order-event-bus-address: order.events
+    payment-event-bus-address: payment.events
     kubernetes: false
     cluster-members:
       - 127.0.0.1:5701
       - 127.0.0.1:5702
+      - 127.0.0.1:5703
+      - 127.0.0.1:5704
     hazelcast-port: 5701
 
 postgres:
-  note: "Producer does not connect to Postgres directly; receiver-service does."
+  note: "Producer does not connect to Postgres directly; the receiver microservices do."

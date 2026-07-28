@@ -1,0 +1,87 @@
+{
+  "groups": [
+    {
+      "name": "app.postgres",
+      "type": "com.example.eventreceiver.config.PgProperties",
+      "sourceType": "com.example.eventreceiver.config.PgProperties"
+    },
+    {
+      "name": "app.vertx",
+      "type": "com.example.eventreceiver.config.VertxProperties",
+      "sourceType": "com.example.eventreceiver.config.VertxProperties"
+    }
+  ],
+  "properties": [
+    {
+      "name": "app.postgres.database",
+      "type": "java.lang.String",
+      "sourceType": "com.example.eventreceiver.config.PgProperties"
+    },
+    {
+      "name": "app.postgres.host",
+      "type": "java.lang.String",
+      "sourceType": "com.example.eventreceiver.config.PgProperties"
+    },
+    {
+      "name": "app.postgres.max-pool-size",
+      "type": "java.lang.Integer",
+      "sourceType": "com.example.eventreceiver.config.PgProperties"
+    },
+    {
+      "name": "app.postgres.password",
+      "type": "java.lang.String",
+      "sourceType": "com.example.eventreceiver.config.PgProperties"
+    },
+    {
+      "name": "app.postgres.port",
+      "type": "java.lang.Integer",
+      "sourceType": "com.example.eventreceiver.config.PgProperties"
+    },
+    {
+      "name": "app.postgres.username",
+      "type": "java.lang.String",
+      "sourceType": "com.example.eventreceiver.config.PgProperties"
+    },
+    {
+      "name": "app.vertx.cluster-members",
+      "type": "java.util.List<java.lang.String>",
+      "sourceType": "com.example.eventreceiver.config.VertxProperties"
+    },
+    {
+      "name": "app.vertx.event-bus-address",
+      "type": "java.lang.String",
+      "sourceType": "com.example.eventreceiver.config.VertxProperties"
+    },
+    {
+      "name": "app.vertx.hazelcast-port",
+      "type": "java.lang.Integer",
+      "sourceType": "com.example.eventreceiver.config.VertxProperties"
+    },
+    {
+      "name": "app.vertx.kubernetes",
+      "type": "java.lang.Boolean",
+      "sourceType": "com.example.eventreceiver.config.VertxProperties"
+    },
+    {
+      "name": "app.vertx.kubernetes-namespace",
+      "type": "java.lang.String",
+      "sourceType": "com.example.eventreceiver.config.VertxProperties"
+    },
+    {
+      "name": "app.vertx.kubernetes-service-name",
+      "type": "java.lang.String",
+      "sourceType": "com.example.eventreceiver.config.VertxProperties"
+    },
+    {
+      "name": "app.vertx.worker",
+      "type": "java.lang.Boolean",
+      "sourceType": "com.example.eventreceiver.config.VertxProperties"
+    },
+    {
+      "name": "app.vertx.worker-instances",
+      "type": "java.lang.Integer",
+      "sourceType": "com.example.eventreceiver.config.VertxProperties"
+    }
+  ],
+  "hints": []
+}

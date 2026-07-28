@@ -1,0 +1,40 @@
+server:
+  port: 8081
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:postgres-service}:${DB_PORT:5432}/${DB_NAME:eventsdb}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+logging:
+  level:
+    root: WARN
+    com.hazelcast: WARN
+    io.vertx: WARN
+app:
+  vertx:
+    worker-instances: ${VERTX_WORKER_INSTANCES:8}
+    worker: false
+    event-bus-address: ${EVENT_BUS_ADDRESS:event.ingest}
+    kubernetes: true
+    kubernetes-namespace: ${HAZELCAST_NAMESPACE:vertx-cluster}
+    kubernetes-service-name: ${HAZELCAST_SERVICE_NAME:hazelcast-cluster-service}
+  postgres:
+    host: ${DB_HOST:postgres-service}
+    port: ${DB_PORT:5432}
+    database: ${DB_NAME:eventsdb}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    max-pool-size: ${DB_REACTIVE_POOL_SIZE:20}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always

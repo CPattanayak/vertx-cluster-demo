@@ -6,10 +6,15 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
+        <module name="payment-receiver-service" />
+        <module name="event-receiver-service" />
         <module name="common" />
-        <module name="receiver-service" />
+        <module name="order-receiver-service" />
         <module name="producer-service" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="receiver-service" target="17" />
+    </bytecodeTargetLevel>
   </component>
 </project>
